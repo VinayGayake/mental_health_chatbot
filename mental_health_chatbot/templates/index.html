@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MindEase — Mental Health Chatbot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <!-- Ambient background blobs -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <div class="app-wrapper">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="logo">
+        <span class="logo-icon">🌿</span>
+        <span class="logo-text">MindEase</span>
+      </div>
+
+      <p class="sidebar-tagline">A safe space to express yourself, anytime.</p>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="tip-box">
+        <p class="tip-label">💡 Daily Tip</p>
+        <p class="tip-text" id="daily-tip">Loading...</p>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="resource-links">
+        <p class="resource-title">🆘 Need immediate help?</p>
+        <a href="https://iCall.iitb.ac.in/" target="_blank" class="resource-link">iCall India Helpline</a>
+        <a href="https://www.vandrevalafoundation.com/" target="_blank" class="resource-link">Vandrevala Foundation</a>
+        <a href="tel:9152987821" class="resource-link">📞 iCall: 9152987821</a>
+      </div>
+
+      <button class="clear-btn" onclick="clearChat()">🗑 Clear Chat</button>
+    </aside>
+
+    <!-- Main chat area -->
+    <main class="chat-area">
+
+      <header class="chat-header">
+        <div class="header-left">
+          <div class="avatar-wrap">
+            <span class="avatar-emoji">🧠</span>
+            <span class="status-dot"></span>
+          </div>
+          <div>
+            <h1 class="chat-title">MindEase</h1>
+            <p class="chat-subtitle">Your mental wellness companion</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <span class="online-badge">● Online</span>
+        </div>
+      </header>
+
+      <div class="chat-box" id="chat-box">
+        <!-- Welcome message -->
+        <div class="message-row bot-row">
+          <div class="avatar-sm">🌿</div>
+          <div class="bubble bot-bubble intro-bubble">
+            <p>Hello! I'm <strong>MindEase</strong> 🌿</p>
+            <p>I'm here to listen, support, and help you feel better. This is a safe, judgment-free space.</p>
+            <p>How are you feeling today? 💙</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="typing-indicator" id="typing-indicator">
+        <div class="avatar-sm">🌿</div>
+        <div class="typing-dots">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <!-- Quick reply chips -->
+      <div class="quick-replies" id="quick-replies">
+        <button class="chip" onclick="quickSend('I feel happy today 😊')">😊 Happy</button>
+        <button class="chip" onclick="quickSend('I feel sad')">😢 Sad</button>
+        <button class="chip" onclick="quickSend('I am stressed')">😟 Stressed</button>
+        <button class="chip" onclick="quickSend('I feel anxious')">😰 Anxious</button>
+        <button class="chip" onclick="quickSend('I feel lonely')">💙 Lonely</button>
+        <button class="chip" onclick="quickSend('I need help')">🆘 Need Help</button>
+      </div>
+
+      <div class="input-area">
+        <input
+          type="text"
+          id="user-input"
+          placeholder="Share how you're feeling..."
+          autocomplete="off"
+          onkeydown="if(event.key==='Enter') sendMessage()"
+        />
+        <button class="send-btn" onclick="sendMessage()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    // ── Daily tips ──────────────────────────────────────────────────────────
+    const tips = [
+      "Breathe deeply. Your calm is your superpower. 🌬",
+      "You don't have to be positive all the time 💙",
+      "Rest is productive. Take a break without guilt 🌿",
+      "Small steps forward still count as progress 🌱",
+      "Drink water, move a little, be gentle with yourself 💧",
+      "Feelings are visitors — they come and go 🍃",
+      "It's okay to ask for help. That's strength, not weakness 💪",
+      "Your mental health matters just as much as your physical health 🧠"
+    ];
+
+    document.getElementById("daily-tip").textContent =
+      tips[Math.floor(Math.random() * tips.length)];
+
+    // ── Send message ────────────────────────────────────────────────────────
+    async function sendMessage() {
+      const input = document.getElementById("user-input");
+      const text  = input.value.trim();
+      if (!text) return;
+
+      appendMessage("user", text);
+      input.value = "";
+      document.getElementById("quick-replies").style.display = "none";
+
+      showTyping(true);
+      await delay(900 + Math.random() * 600);
+
+      try {
+        const res  = await fetch("/chat", {
+          method:  "POST",
+          headers: { "Content-Type": "application/json" },
+          body:    JSON.stringify({ message: text })
+        });
+        const data = await res.json();
+        showTyping(false);
+        appendMessage("bot", data.reply);
+      } catch {
+        showTyping(false);
+        appendMessage("bot", "Oops! Something went wrong. Please try again 💙");
+      }
+    }
+
+    function quickSend(msg) {
+      document.getElementById("user-input").value = msg;
+      sendMessage();
+    }
+
+    // ── Append bubble ───────────────────────────────────────────────────────
+    function appendMessage(sender, text) {
+      const box = document.getElementById("chat-box");
+
+      const row    = document.createElement("div");
+      row.className = `message-row ${sender === "user" ? "user-row" : "bot-row"}`;
+
+      if (sender === "bot") {
+        const av  = document.createElement("div");
+        av.className = "avatar-sm";
+        av.textContent = "🌿";
+        row.appendChild(av);
+      }
+
+      const bubble = document.createElement("div");
+      bubble.className = `bubble ${sender === "user" ? "user-bubble" : "bot-bubble"}`;
+      bubble.textContent = text;
+
+      const ts = document.createElement("span");
+      ts.className = "timestamp";
+      ts.textContent = now();
+      bubble.appendChild(ts);
+
+      row.appendChild(bubble);
+      box.appendChild(row);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // ── Helpers ─────────────────────────────────────────────────────────────
+    function showTyping(show) {
+      document.getElementById("typing-indicator").style.display =
+        show ? "flex" : "none";
+      if (show) {
+        const box = document.getElementById("chat-box");
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    function now() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function delay(ms) {
+      return new Promise(r => setTimeout(r, ms));
+    }
+
+    async function clearChat() {
+      await fetch("/clear", { method: "POST" });
+      const box = document.getElementById("chat-box");
+      box.innerHTML = "";
+      appendMessage("bot", "Chat cleared 🌿 Let's start fresh. How are you feeling?");
+      document.getElementById("quick-replies").style.display = "flex";
+    }
+
+    // init typing hidden
+    showTyping(false);
+  </script>
+</body>
+</html>
